@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: todo_postgres_dev
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-todo_db}
+      POSTGRES_USER: ${DB_USER:-todo_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-todo_pass}
+    ports:
+      - '${DB_PORT:-5432}:5432'
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-todo_user} -d ${DB_NAME:-todo_db}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: todo_api_dev
+    restart: always
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      NODE_ENV: development
+      # Bắt buộc dùng polling để file watcher hoạt động trên Windows/macOS
+      CHOKIDAR_USEPOLLING: 'true'
+      WATCHPACK_POLLING: 'true'
+    ports:
+      - '${PORT:-3000}:3000'
+    volumes:
+      # Mount toàn bộ source code → hot reload khi sửa file
+      - .:/app
+      # Anonymous volume giữ node_modules của container, không bị ghi đè bởi host
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_dev_data:

@@ -1,24 +1,33 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { MikroORM } from '@mikro-orm/core';
 import { AppModule } from './presentation/app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // ── Auto-sync schema ──────────────────────────────────────────────────────
+  // Tự động tạo / cập nhật bảng khi container khởi động.
+  // Với dự án lớn hơn, thay bằng orm.getMigrator().up() sau khi có migrations.
+  const orm = app.get(MikroORM);
+  await orm.getSchemaGenerator().updateSchema();
+
   // ── Global validation ─────────────────────────────────────────────────────
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true,       // strip unknown properties
+      whitelist: true,
       forbidNonWhitelisted: true,
-      transform: true,       // auto-transform query params to class instances
+      transform: true,
     }),
   );
 
   // ── Swagger ───────────────────────────────────────────────────────────────
   const config = new DocumentBuilder()
     .setTitle('To-Do List API')
-    .setDescription('REST API quản lý công việc – NestJS + Clean Architecture + MikroORM')
+    .setDescription(
+      'REST API quản lý công việc – NestJS + Clean Architecture + MikroORM',
+    )
     .setVersion('1.0')
     .build();
 
@@ -33,3 +42,4 @@ async function bootstrap() {
 }
 
 bootstrap();
+

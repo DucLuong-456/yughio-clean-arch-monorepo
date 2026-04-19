@@ -1,0 +1,13 @@
+FROM node:20-alpine
+WORKDIR /app
+
+# Cài đặt tất cả dependencies (bao gồm devDependencies cho ts compiler)
+COPY package*.json ./
+RUN npm install
+
+# Source code được mount qua volume → không COPY . .
+# Điều này cho phép hot reload khi sửa file trên máy host
+
+EXPOSE 3000
+
+CMD ["npm", "run", "start:dev"]
